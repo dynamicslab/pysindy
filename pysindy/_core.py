@@ -42,6 +42,10 @@ from .utils import validate_no_reshape
 from .utils.bindy import TemporalNoisePropagation
 
 
+class SimulationError(ValueError):
+    """The ODE solver produced a non-finite state during simulation."""
+
+
 class _BaseSINDy(BaseEstimator, ABC):
     feature_library: BaseFeatureLibrary
     optimizer: _BaseOptimizer
@@ -646,6 +650,11 @@ class SINDy(_BaseSINDy):
         -------
         x: numpy array, shape (n_samples, n_features)
             Simulation results
+
+        Raises
+        ------
+        SimulationError
+            If the model cannot evaluate a non-finite state from ``solve_ivp``.
         """
         check_is_fitted(self)
         if u is None and self.n_control_features_ > 0:
@@ -698,7 +707,20 @@ class SINDy(_BaseSINDy):
         # Need to hard-code below, because odeint and solve_ivp
         # have different syntax and integration options.
         if integrator == "solve_ivp":
-            return ((solve_ivp(rhs, (t[0], t[-1]), x0, t_eval=t, **integrator_kws)).y).T
+
+            def solver_rhs(time, state):
+                try:
+                    return rhs(time, state)
+                except ValueError as error:
+                    if np.isfinite(state).all():
+                        raise
+                    raise SimulationError(
+                        "The ODE solver produced a non-finite state."
+                    ) from error
+
+            return solve_ivp(
+                solver_rhs, (t[0], t[-1]), x0, t_eval=t, **integrator_kws
+            ).y.T
         elif integrator == "odeint":
             if integrator_kws.get("method") == "LSODA":
                 integrator_kws = {}

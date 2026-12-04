@@ -12,6 +12,7 @@ from . import optimizers
 from . import deeptime
 from . import utils
 
+from ._core import SimulationError
 from ._core import SINDy
 from ._core import DiscreteSINDy
 from ._core import BINDy
@@ -70,6 +71,7 @@ except (ImportError, NameError):
 
 __all__ = [
     "SINDy",
+    "SimulationError",
     "DiscreteSINDy",
     "BINDy",
     "WeakSINDy",

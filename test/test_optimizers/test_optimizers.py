@@ -644,6 +644,40 @@ def test_bad_optimizers(data_derivative_1d):
         opt.fit(x, x_dot)
 
 
+@pytest.fixture
+def trapping_optimizer():
+    return TrappingSR3(_n_tgts=1, eta=10.0, alpha=1.0, beta=1.0, m0=np.zeros(1))
+
+
+def test_wrapped_optimizer_reuses_native_optimizer(trapping_optimizer):
+    assert WrappedOptimizer(trapping_optimizer) is trapping_optimizer
+    assert not trapping_optimizer.unbias
+
+
+def test_wrapped_optimizer_reuses_existing_wrapper():
+    optimizer = WrappedOptimizer(Lasso(fit_intercept=False))
+    regressor = optimizer.optimizer
+
+    assert WrappedOptimizer(optimizer) is optimizer
+    assert optimizer.optimizer is regressor
+
+
+def test_wrapped_optimizer_rejects_enabling_disabled_unbiasing(trapping_optimizer):
+    with pytest.raises(ValueError, match="unbias"):
+        WrappedOptimizer(trapping_optimizer, unbias=True)
+    with pytest.raises(ValueError, match="unbias"):
+        WrappedOptimizer(trapping_optimizer, 20, False, None, True, True)
+
+
+def test_wrapped_optimizer_preserves_native_unbiasing_with_other_options(
+    trapping_optimizer,
+):
+    wrapped = WrappedOptimizer(trapping_optimizer, normalize_columns=True)
+
+    assert wrapped.normalize_columns
+    assert not wrapped.unbias
+
+
 @pytest.mark.parametrize("optimizer", [SR3, ConstrainedSR3])
 def test_initial_guess_sr3(optimizer):
     x = np.random.standard_normal((10, 3))

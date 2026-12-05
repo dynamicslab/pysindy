@@ -27,6 +27,7 @@ from pysindy._weak import WeakSINDy
 from pysindy.feature_library import ConcatLibrary
 from pysindy.feature_library import FourierLibrary
 from pysindy.feature_library import TensoredLibrary
+from pysindy.feature_library import WeakPDELibrary
 
 
 def test_get_spatial_endpoints():
@@ -38,6 +39,26 @@ def test_get_spatial_endpoints():
     result = _get_spatial_endpoints(st_grid)
     assert_array_equal(result[0], expected[0])
     assert_array_equal(result[1], expected[1])
+
+
+@pytest.mark.parametrize("degree", [2, 3])
+@pytest.mark.parametrize("derivative_order", [0, 1, 2])
+def test_weak_pde_library_test_function(degree, derivative_order):
+    library = WeakPDELibrary(
+        spatiotemporal_grid=np.linspace(0, 1, 21), K=1, H_xt=0.2, p=degree
+    )
+    x = np.linspace(-1, 1, 11)
+    polynomial = np.polynomial.Polynomial([1, 0, -1]) ** degree
+    derivative = polynomial.deriv(derivative_order)
+    weighted = np.polynomial.Polynomial([0, 1]) * derivative
+
+    actual = [
+        library._phi(x, derivative_order, degree),
+        library._phi_int(x, derivative_order, degree),
+        library._xphi_int(x, derivative_order, degree),
+    ]
+    expected = [derivative(x), derivative.integ()(x), weighted.integ()(x)]
+    np.testing.assert_allclose(actual, expected, atol=1e-12)
 
 
 @pytest.mark.parametrize("p", [2, 3, 4])

@@ -510,7 +510,7 @@ class WeakPDELibrary(BaseFeatureLibrary):
         ks = ks[np.where(2 * (self.p - ks) - d >= 0)][:, np.newaxis]
         return np.sum(
             binom(self.p, ks)
-            * (-1) ** ks
+            * (-1) ** (self.p - ks)
             * x[np.newaxis, :] ** (2 * (self.p - ks) - d)
             * perm(2 * (self.p - ks), d),
             axis=0,
@@ -526,7 +526,7 @@ class WeakPDELibrary(BaseFeatureLibrary):
         ks = ks[np.where(2 * (self.p - ks) - d >= 0)][:, np.newaxis]
         return np.sum(
             binom(self.p, ks)
-            * (-1) ** ks
+            * (-1) ** (self.p - ks)
             * x[np.newaxis, :] ** (2 * (self.p - ks) - d + 1)
             * perm(2 * (self.p - ks), d)
             / (2 * (self.p - ks) - d + 1),
@@ -543,7 +543,7 @@ class WeakPDELibrary(BaseFeatureLibrary):
         ks = ks[np.where(2 * (self.p - ks) - d >= 0)][:, np.newaxis]
         return np.sum(
             binom(self.p, ks)
-            * (-1) ** ks
+            * (-1) ** (self.p - ks)
             * x[np.newaxis, :] ** (2 * (self.p - ks) - d + 2)
             * perm(2 * (self.p - ks), d)
             / (2 * (self.p - ks) - d + 2),

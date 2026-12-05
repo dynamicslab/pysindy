@@ -1,3 +1,5 @@
+from inspect import signature
+
 import numpy as np
 from sklearn.multioutput import MultiOutputRegressor
 
@@ -14,6 +16,10 @@ class WrappedOptimizer(BaseOptimizer):
     are 2-dimensional).  Also allows unbiasing & normalization for
     optimizers that would otherwise not include it.
 
+    ``WrappedOptimizer(optimizer)`` returns an existing SINDy optimizer directly.
+    When wrapper options are supplied, unbiasing defaults to the wrapped SINDy
+    optimizer's setting. Explicitly enabling disabled unbiasing raises ``ValueError``.
+
     Args:
         optimizer: wrapped optimizer/sparse regression method
 
@@ -27,7 +33,24 @@ class WrappedOptimizer(BaseOptimizer):
 
     """
 
+    def __new__(cls, optimizer=None, *args, **kwargs):
+        if (
+            cls is WrappedOptimizer
+            and isinstance(optimizer, BaseOptimizer)
+            and not (args or kwargs)
+        ):
+            return optimizer
+        return super().__new__(cls)
+
     def __init__(self, optimizer, *args, **kwargs):
+        # Python initializes the returned instance when it is already a wrapper.
+        if optimizer is self:
+            return
+        if isinstance(optimizer, BaseOptimizer):
+            kwargs = signature(BaseOptimizer).bind(*args, **kwargs).arguments
+            args = ()
+            if kwargs.setdefault("unbias", optimizer.unbias) and not optimizer.unbias:
+                raise ValueError("The wrapped SINDy optimizer has unbias=False.")
         super().__init__(*args, **kwargs)
         self.optimizer = MultiOutputRegressor(optimizer)
 

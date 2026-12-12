@@ -78,6 +78,7 @@ class STLSQ(BaseOptimizer):
     history_ : list
         History of ``coef_``. ``history_[k]`` contains the values of
         ``coef_`` at iteration k of sequentially thresholded least-squares.
+        When ``unbias=True``, the final entry records the unregularized refit.
 
     Examples
     --------
@@ -290,7 +291,9 @@ class STLSQ(BaseOptimizer):
 
     def _unbias(self, x: np.ndarray, y: np.ndarray):
         if not self.sparse_ind:
-            return super()._unbias(x, y)
+            super()._unbias(x, y)
+            self.history_.append(self.coef_.copy())
+            return
         regression_col_mask = np.zeros((y.shape[1], x.shape[1]), dtype=bool)
         regression_col_mask[:, self.sparse_ind] = self.ind_
         non_sparse_ind = np.setxor1d(self.sparse_ind, range(x.shape[1]))
@@ -305,6 +308,11 @@ class STLSQ(BaseOptimizer):
                 )
                 self.coef_[i] = optvar[self.sparse_ind]
                 self.optvar_non_sparse_[i] = optvar[non_sparse_ind]
+
+        coef = np.empty_like(regression_col_mask, dtype=self.coef_.dtype)
+        coef[:, self.sparse_ind] = self.coef_
+        coef[:, non_sparse_ind] = self.optvar_non_sparse_
+        self.history_.append(coef)
 
 
 def _remove_and_decrement(

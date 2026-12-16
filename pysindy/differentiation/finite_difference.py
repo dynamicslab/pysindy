@@ -235,10 +235,10 @@ class FiniteDifference(BaseDifferentiation):
         s = [slice(None)] * x.ndim
         s[self.axis] = self.stencil_inds
 
-        # a new axis is introduced before self.axis for the stencil indices
-        # To contract with the coefficients, roll by -self.axis to put it first
-        # Then roll back by self.axis to return the order
-        trans = np.roll(np.arange(x.ndim + 1), -self.axis)
+        # The extra stencil dimension changes the meaning of negative axes.
+        # Resolve the axis against the original input for both transposes.
+        axis = self.axis if self.axis >= 0 else x.ndim + self.axis
+        trans = np.roll(np.arange(x.ndim + 1), -axis)
         # TODO: assign x's axes much earlier in the call stack
         x = AxesArray(x, {"ax_unk": list(range(x.ndim))})
         x_expanded = AxesArray(
@@ -250,7 +250,7 @@ class FiniteDifference(BaseDifferentiation):
                 x_expanded,
                 np.transpose(coeffs),
             ),
-            np.roll(np.arange(x.ndim), self.axis),
+            np.roll(np.arange(x.ndim), axis),
         )
 
     def _differentiate(
@@ -261,10 +261,6 @@ class FiniteDifference(BaseDifferentiation):
         """
         x_dot = np.full_like(x, fill_value=np.nan)
         s = [slice(None)] * len(x.shape)
-
-        if self.axis < 0:
-            # Need to do this for _accumulate function to work properly?
-            self.axis = len(x.shape) + self.axis
 
         # Central differences in interior of domain
         if np.isscalar(t) or self.is_uniform:

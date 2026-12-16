@@ -439,3 +439,15 @@ def test_nd_differentiation(derivative, kwargs):
     xdot = derivative(**kwargs)(x, t)
     expected = np.zeros(3)
     np.testing.assert_array_almost_equal(xdot[1, :, 1], expected)
+
+
+def test_reuse_negative_axis():
+    t = np.arange(7.0)
+    x = (t**2)[:, None]
+    method = FiniteDifference(axis=-2)
+    np.testing.assert_allclose(method(x, t), 2 * t[:, None], atol=1e-12)
+
+    batch = np.stack([x, 3 * x])
+    expected = np.stack([2 * t, 6 * t])[..., None]
+    np.testing.assert_allclose(method(batch, t), expected, atol=1e-12)
+    assert method.axis == -2

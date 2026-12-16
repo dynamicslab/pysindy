@@ -439,3 +439,14 @@ def test_nd_differentiation(derivative, kwargs):
     xdot = derivative(**kwargs)(x, t)
     expected = np.zeros(3)
     np.testing.assert_array_almost_equal(xdot[1, :, 1], expected)
+
+
+def test_smooth_batch():
+    t = np.arange(15.0)
+    x = np.stack([t**2, 3 * t**2])[..., None]
+    options = {"window_length": 5}
+    method = SmoothedFiniteDifference(axis=1, smoother_kws=options)
+    result = method(x, t)
+    np.testing.assert_allclose(method.smoothed_x_, x, atol=1e-12)
+    np.testing.assert_allclose(result[..., 0], [2 * t, 6 * t], atol=1e-12)
+    assert options == {"window_length": 5}

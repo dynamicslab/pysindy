@@ -16,7 +16,8 @@ class SmoothedFiniteDifference(FiniteDifference):
         following call signature: :code:`x_smoothed = smoother(x, **smoother_kws)`
 
     smoother_kws: dict, optional (default :code:`{}`)
-        Arguments passed to smoother when it is invoked.
+        Arguments passed to smoother when it is invoked. By default, the
+        Savitzky-Golay filter smooths along the differentiation axis.
 
     save_smooth: bool
         Whether to save the smoothed coordinate values or not.
@@ -53,16 +54,13 @@ class SmoothedFiniteDifference(FiniteDifference):
         self.smoother_kws = smoother_kws
         self.save_smooth = save_smooth
 
-        if smoother is savgol_filter:
-            if "window_length" not in smoother_kws:
-                self.smoother_kws["window_length"] = 11
-            if "polyorder" not in smoother_kws:
-                self.smoother_kws["polyorder"] = 3
-            self.smoother_kws["axis"] = 0
-
     def _differentiate(self, x, t):
         """Apply finite difference method after smoothing."""
-        x_smooth = self.smoother(x, **self.smoother_kws)
+        options = self.smoother_kws
+        if self.smoother is savgol_filter:
+            defaults = {"window_length": 11, "polyorder": 3, "axis": self.axis}
+            options = {**defaults, **options}
+        x_smooth = self.smoother(x, **options)
         x_dot = super(SmoothedFiniteDifference, self)._differentiate(x_smooth, t)
         if self.save_smooth:
             self.smoothed_x_ = x_smooth

@@ -1075,6 +1075,29 @@ def test_ensemble_optimizer(data_lorenz, optimizer_params):
     assert len(optimizer.coef_list) == 2
 
 
+def test_ensemble_optimizer_rand_gen():
+    time = np.arange(1.0, 13.0)
+    x = np.column_stack((np.ones_like(time), time))
+    y = time**2
+    global_state = np.random.get_state()
+    coefficients = []
+    for seed in (41, 41, 42):
+        optimizer = EnsembleOptimizer(
+            STLSQ(threshold=0, alpha=0),
+            bagging=True,
+            library_ensemble=True,
+            n_models=4,
+            n_subset=6,
+            replace=False,
+            rand_gen=np.random.default_rng(seed),
+        )
+        coefficients.append(optimizer.fit(x, y).coef_list)
+
+    np.testing.assert_allclose(coefficients[0], coefficients[1])
+    assert not np.allclose(coefficients[0], coefficients[2])
+    np.testing.assert_equal(np.random.get_state(), global_state)
+
+
 @pytest.mark.parametrize(
     "params",
     [

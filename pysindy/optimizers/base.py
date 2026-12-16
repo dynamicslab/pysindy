@@ -327,6 +327,10 @@ class EnsembleOptimizer(BaseOptimizer):
         array of the same shape as the arrays in the list.
         Example: :code:`lambda x: np.median(x, axis=0)`
 
+    rand_gen : numpy.random.Generator, optional (default None)
+        Generator to use for sampling data and library terms. Sampling advances
+        the supplied generator. If None, use NumPy's global random state.
+
     Attributes
     ----------
     coef_ : array, shape (n_features,) or (n_targets, n_features)
@@ -338,6 +342,9 @@ class EnsembleOptimizer(BaseOptimizer):
         This is the w in the objective function.
     """
 
+    # Estimators saved before rand_gen was added retain the global default.
+    rand_gen: np.random.Generator | None = None
+
     def __init__(
         self,
         opt: BaseOptimizer,
@@ -348,6 +355,7 @@ class EnsembleOptimizer(BaseOptimizer):
         n_candidates_to_drop: int = 1,
         replace: bool = True,
         ensemble_aggregator: Callable = None,
+        rand_gen: np.random.Generator | None = None,
     ):
         if not hasattr(opt, "initial_guess"):
             opt.initial_guess = None
@@ -380,6 +388,7 @@ class EnsembleOptimizer(BaseOptimizer):
         self.library_ensemble = library_ensemble
         self.ensemble_aggregator = ensemble_aggregator
         self.replace = replace
+        self.rand_gen = rand_gen
         self.n_candidates_to_drop = n_candidates_to_drop
         self.coef_list = []
         self.unbias = False
@@ -410,10 +419,13 @@ class EnsembleOptimizer(BaseOptimizer):
         else:
             n_candidates_to_drop = self.n_candidates_to_drop
 
+        random_choice = (
+            np.random.choice if self.rand_gen is None else self.rand_gen.choice
+        )
         for _ in range(self.n_models):
             if self.bagging:
                 x_ensemble, y_ensemble = _drop_random_samples(
-                    x, y, n_subset, self.replace
+                    x, y, n_subset, self.replace, random_choice
                 )
             else:
                 x_ensemble, y_ensemble = x, y
@@ -421,7 +433,7 @@ class EnsembleOptimizer(BaseOptimizer):
             keep_inds = np.arange(n_features)
             if self.library_ensemble:
                 keep_inds = np.sort(
-                    np.random.choice(
+                    random_choice(
                         range(n_features),
                         n_features - n_candidates_to_drop,
                         replace=False,
@@ -444,9 +456,10 @@ def _drop_random_samples(
     x_dot: AxesArray,
     n_subset: int,
     replace: bool,
+    random_choice: Callable[..., np.ndarray],
 ) -> Tuple[AxesArray]:
     n_samples = x.shape[x.ax_sample]
-    rand_inds = np.random.choice(range(n_samples), n_subset, replace=replace)
+    rand_inds = random_choice(range(n_samples), n_subset, replace=replace)
     x_new = np.take(x, rand_inds, axis=x.ax_sample)
     x_dot_new = np.take(x_dot, rand_inds, axis=x.ax_sample)
 

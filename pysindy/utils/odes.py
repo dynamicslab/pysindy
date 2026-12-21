@@ -395,6 +395,35 @@ def yeast(
 
 # Cart on a pendulum
 def pendulum_on_cart(t, x, m=1, M=1, L=1, F=0, g=9.81):
+    """Return the state derivatives for a pendulum mounted on a cart.
+
+    Parameters
+    ----------
+    t : float
+        Time argument for ODE solvers. The equations are autonomous.
+    x : array-like, shape (4,)
+        Pendulum angle (rad), cart position (m), pendulum angular velocity
+        (rad/s), and cart velocity (m/s), in that order. The angle is zero
+        at the upright vertical and increases toward the positive cart
+        direction.
+    m : float, optional
+        Mass of the pendulum bob (kg).
+    M : float, optional
+        Mass of the cart (kg).
+    L : float, optional
+        Distance from the pivot to the pendulum bob (m).
+    F : float, optional
+        Applied horizontal force on the cart (N). Positive force acts in
+        the direction of increasing cart position.
+    g : float, optional
+        Gravitational acceleration (m/s^2).
+
+    Returns
+    -------
+    list
+        Pendulum angular velocity, cart velocity, pendulum angular
+        acceleration, and cart acceleration, in that order.
+    """
     return [
         x[2],
         x[3],

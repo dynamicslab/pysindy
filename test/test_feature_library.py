@@ -337,6 +337,21 @@ def test_polynomial_options(data_lorenz, kwargs, sparse_format):
     assert result == expected
 
 
+@pytest.mark.parametrize("order", ["C", "F"])
+def test_polynomial_dense_transform_preserves_values_and_axes(order):
+    x = np.arange(-24, 24, dtype=np.float32).reshape(4, 6, 2)[::2, ::-1]
+    x0, x1 = x[..., 0], x[..., 1]
+    expected = np.stack((np.ones_like(x0), x0, x1, x0 * x0, x0 * x1, x1 * x1), axis=-1)
+    library = PolynomialLibrary(order=order)
+
+    transformed = library.fit_transform(x)
+
+    np.testing.assert_array_equal(transformed, expected)
+    assert transformed.dtype == x.dtype
+    assert transformed.flags[f"{order}_CONTIGUOUS"]
+    assert transformed.axes == {"ax_spatial": 0, "ax_time": 1, "ax_coord": 2}
+
+
 # Catch-all for various combinations of options and
 # inputs for Fourier features
 def test_fourier_options(data_lorenz):

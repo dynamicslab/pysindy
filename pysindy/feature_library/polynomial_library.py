@@ -244,16 +244,17 @@ class PolynomialLibrary(BaseFeatureLibrary, PolynomialFeatures):
                         columns.append(bias)
                 xp = sparse.hstack(columns, dtype=x.dtype).tocsc()
             else:
-                xp = AxesArray(
-                    np.empty(
-                        (*x.shape[:-1], self.n_output_features_),
-                        dtype=x.dtype,
-                        order=self.order,
-                    ),
-                    x.axes,
+                # Each monomial reduces the coordinate axis. Only the completed
+                # array needs axis metadata.
+                values = np.asarray(x)
+                xp = np.empty(
+                    (*values.shape[:-1], self.n_output_features_),
+                    dtype=values.dtype,
+                    order=self.order,
                 )
                 for i, combo in enumerate(combinations):
-                    xp[..., i] = x[..., combo].prod(-1)
+                    xp[..., i] = values[..., combo].prod(-1)
+                xp = AxesArray(xp, x.axes)
             xp_full = xp_full + [xp]
         return xp_full
 

@@ -816,7 +816,7 @@ def test_fit_warn(data_derivative_1d, optimizer):
     x = x.reshape(-1, 1)
     optimizer.max_iter = 0  # normally prohibited in constructor
 
-    with pytest.warns(ConvergenceWarning):
+    with pytest.warns(ConvergenceWarning, match="did not converge after 0 iter"):
         optimizer.fit(x, x_dot)
 
 

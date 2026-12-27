@@ -7,6 +7,8 @@ from pysindy.utils import get_prox
 from pysindy.utils import get_regularization
 from pysindy.utils import reorder_constraints
 from pysindy.utils import validate_control_variables
+from pysindy.utils import validate_input
+from pysindy.utils import validate_no_reshape
 
 
 def test_reorder_constraints_1D():
@@ -128,3 +130,20 @@ def test_get_prox(regularization, lam, expected):
     prox = get_prox(regularization)
     result = prox(data, lam)
     assert_array_equal(result, expected)
+
+
+@pytest.mark.parametrize("validator", [validate_input, validate_no_reshape])
+@pytest.mark.parametrize("t", [np.array([-np.inf, 1, 2]), np.array([0, 1, np.inf])])
+def test_reject_infinite_time_endpoints(validator, t):
+    x = np.ones((3, 1))
+    with pytest.raises(ValueError, match="finite"):
+        validator(x, t)
+
+
+def test_reject_nonfinite_grid_interior():
+    x = np.ones((3, 4, 1))
+    grid = np.stack(np.meshgrid(np.arange(3.0), np.arange(4.0), indexing="ij"), axis=-1)
+    validate_no_reshape(x, grid)
+    grid[1, 2, 0] = np.nan
+    with pytest.raises(ValueError, match="finite"):
+        validate_no_reshape(x, grid)

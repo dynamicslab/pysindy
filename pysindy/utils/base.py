@@ -57,6 +57,8 @@ def validate_input(x, t=T_DEFAULT):
         elif isinstance(t, np.ndarray):
             if not len(t) == x.shape[-2]:
                 raise ValueError("Length of t should match x.shape[-2].")
+            if not np.isfinite(t).all():
+                raise ValueError("Time values must be finite.")
             if not np.all(t[:-1] < t[1:]):
                 raise ValueError("Values in t should be in strictly increasing order.")
         else:
@@ -110,6 +112,8 @@ def validate_no_reshape(x: FloatND, st_grid: Union[float, np.ndarray]) -> None:
                 f"spacetime dimensions ({st_dims}) should match "
                 f"x.shape[:-1] ({x_spatiotemporal})."
             )
+        if not np.isfinite(st_grid).all():
+            raise ValueError("Grid coordinates must be finite.")
         for ax in range(st_grid.shape[-1]):
             slicer: list[int | slice] = [0] * st_grid.ndim
             slicer[ax] = slice(None)

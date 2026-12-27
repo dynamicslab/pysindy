@@ -267,7 +267,7 @@ class STLSQ(BaseOptimizer):
                 break
         else:
             warnings.warn(
-                "STLSQ did not converge after {self.max_iter} iterations.",
+                f"STLSQ did not converge after {self.max_iter} iterations.",
                 ConvergenceWarning,
             )
         if self.sparse_ind is None:
